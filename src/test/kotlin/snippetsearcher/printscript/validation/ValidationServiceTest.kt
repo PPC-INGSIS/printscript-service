@@ -2,9 +2,9 @@ package snippetsearcher.printscript.validation
 
 import org.junit.jupiter.api.Test
 import org.printscript.common.Version
+import snippetsearcher.printscript.common.SourceError
 import java.io.InputStream
 import kotlin.test.assertEquals
-import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class ValidationServiceTest {
@@ -38,21 +38,19 @@ class ValidationServiceTest {
         assertEquals(7, first.column)
     }
 
-    // El error de sintaxis solo no dice nada de versiones: el aviso es lo que le explica qué pasó
+    /*
+     * Si el código vale entero en la 1.1, todos los errores de la 1.0 son por la versión: queda uno solo,
+     * en el lugar del primero, que es donde está lo que la 1.0 no entiende. El de sintaxis despistaría
+     */
     @Test
-    fun `un código que solo vale en una versión más nueva lo dice, sin perder sus errores`() {
+    fun `un código que solo vale en una versión más nueva queda en un solo error que lo dice`() {
         val errors = service.validate(Version.V10, snippet("11-const-y-boolean.ps"))
 
-        val hint = errors.last()
+        // const nombre: string  →  donde la 1.0 deja de entender, línea 1, columna 7
         assertEquals(
-            "Este código no es válido en PrintScript 1.0, pero sí en 1.1: usa algo que la 1.0 no tiene. " +
-                "Elegí la versión 1.1.",
-            hint.message,
+            listOf(SourceError("Esto no existe en PrintScript 1.0. El código es válido en la 1.1.", 1, 7)),
+            errors,
         )
-        assertNull(hint.line)
-        assertNull(hint.column)
-        // Los errores de sintaxis siguen: con su línea y su columna se ve dónde está
-        assertTrue(errors.size > 1)
     }
 
     // Un error que tampoco vale en la última no es de versión: agregar el aviso confundiría
@@ -60,14 +58,14 @@ class ValidationServiceTest {
     fun `un error que tampoco es válido en la última versión no agrega el aviso`() {
         val errors = service.validate(Version.V10, snippet("con-error-de-sintaxis.ps"))
 
-        assertTrue(errors.none { it.message.contains("Elegí la versión") })
+        assertTrue(errors.none { it.message.contains("Esto no existe en PrintScript") })
     }
 
     @Test
     fun `en la última versión no hay a cuál sugerir`() {
         val errors = service.validate(Version.V11, snippet("con-error-de-sintaxis.ps"))
 
-        assertTrue(errors.none { it.message.contains("Elegí la versión") })
+        assertTrue(errors.none { it.message.contains("Esto no existe en PrintScript") })
     }
 
     @Test
