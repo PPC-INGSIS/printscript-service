@@ -23,8 +23,8 @@ class ValidationController(
     private val validationService: ValidationService,
     private val limits: Limits,
 ) {
-    // InputStreamResource y no String: el código llega como stream, sin copiarlo entero a memoria.
-    // Si el body viene vacío, Spring responde 400 antes de llegar acá.
+    // InputStreamResource y no String: el LimitedInputStream corta la lectura apenas se pasa del máximo,
+    // antes de tener el código entero en memoria. Si el body viene vacío, Spring responde 400 antes de llegar acá.
     @PostMapping("/validate", consumes = [MediaType.TEXT_PLAIN_VALUE])
     fun validate(
         @RequestParam version: String,
