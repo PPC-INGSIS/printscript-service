@@ -1,8 +1,10 @@
 plugins {
     // Kotlin, Spring, ktlint, detekt, cobertura y hooks
-    id("ppc.kotlin-service") version "1.1.0"
+    id("ppc.kotlin-service") version "1.2.0"
     // Valida el token de Auth0 en cada pedido (presentación de Auth0, diap. 48)
-    id("ppc.kotlin-security") version "1.1.0"
+    id("ppc.kotlin-security") version "1.2.0"
+    // Agente de New Relic: lo baja y lo deja en build/newrelic/ para el Dockerfile
+    id("ppc.newrelic") version "1.2.0"
 }
 
 group = "snippetsearcher"
@@ -21,21 +23,7 @@ repositories {
     }
 }
 
-val newRelicAgent = configurations.create("newRelicAgent")
-
 dependencies {
     implementation("printscript:runner:1.1.1")
     implementation("org.springframework.boot:spring-boot-starter-websocket")
-    newRelicAgent("com.newrelic.agent.java:newrelic-agent:9.5.0")
-}
-
-val copyNewRelicAgent =
-    tasks.register<Copy>("copyNewRelicAgent") {
-        from(newRelicAgent)
-        into(layout.buildDirectory.dir("newrelic"))
-        rename { "newrelic.jar" }
-    }
-
-tasks.named("bootJar") {
-    dependsOn(copyNewRelicAgent)
 }
