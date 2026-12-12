@@ -1,5 +1,6 @@
 package snippetsearcher.printscript.linting
 
+import org.slf4j.LoggerFactory
 import org.springframework.http.MediaType
 import org.springframework.http.ResponseEntity
 import org.springframework.web.bind.annotation.PostMapping
@@ -11,6 +12,10 @@ import snippetsearcher.printscript.common.VersionResolution
 import snippetsearcher.printscript.common.badRequest
 import snippetsearcher.printscript.common.resolveRules
 import snippetsearcher.printscript.common.resolveVersion
+
+// Un INFO por linteo con el resultado, como en /validate: sale dentro del pedido, así que New Relic
+// lo guarda con el mismo trace id que Snippets. Nunca el código: puede ser largo y es del usuario.
+private val logger = LoggerFactory.getLogger(LintingController::class.java)
 
 @RestController
 class LintingController(
@@ -32,8 +37,13 @@ class LintingController(
                             lintingService
                                 .lint(request.code, version.version, rules.config)
                                 .copy(ignoredRules = rules.ignoredRules)
+                        logger.info("Linteo con la versión {}: {}", request.version, response.outcome())
                         ResponseEntity.ok(response)
                     }
                 }
         }
 }
+
+// Con error igual cuenta las violaciones: el linteo devuelve las que encontró hasta cortarse
+private fun LintingResponse.outcome() =
+    if (error == null) "${violations.size} violaciones" else "${violations.size} violaciones y un error"
