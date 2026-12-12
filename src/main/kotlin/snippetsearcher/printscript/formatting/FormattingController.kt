@@ -1,5 +1,6 @@
 package snippetsearcher.printscript.formatting
 
+import org.slf4j.LoggerFactory
 import org.springframework.http.MediaType
 import org.springframework.http.ResponseEntity
 import org.springframework.web.bind.annotation.PostMapping
@@ -11,6 +12,10 @@ import snippetsearcher.printscript.common.VersionResolution
 import snippetsearcher.printscript.common.badRequest
 import snippetsearcher.printscript.common.resolveRules
 import snippetsearcher.printscript.common.resolveVersion
+
+// Un INFO por formateo con el resultado, como en /validate: sale dentro del pedido, así que New Relic
+// lo guarda con el mismo trace id que Snippets. Nunca el código: puede ser largo y es del usuario.
+private val logger = LoggerFactory.getLogger(FormattingController::class.java)
 
 @RestController
 class FormattingController(
@@ -32,8 +37,11 @@ class FormattingController(
                             formattingService
                                 .format(request.code, version.version, rules.config)
                                 .copy(ignoredRules = rules.ignoredRules)
+                        logger.info("Formateo con la versión {}: {}", request.version, response.outcome())
                         ResponseEntity.ok(response)
                     }
                 }
         }
 }
+
+private fun FormattingResponse.outcome() = if (error == null) "formateado" else "con un error en el código"
